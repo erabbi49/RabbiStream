@@ -39,8 +39,8 @@ jobs:
               ('Regex("/videos?/(\\d+)")', 'Regex("""/videos?/(\\d+)""")'),
           ])
           patch("ui/screens/ExploreScreen.kt", [
-              ("PaginationBar(pagination = pagination) { nextUrl ->\\n                        loadTab(selectedTab, nextUrl)\\n                    }",
-               "PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->\\n                        loadTab(selectedTab, nextUrl)\\n                    })")
+              ("PaginationBar(pagination = pagination) { nextUrl ->", "PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->"),
+              ("loadTab(selectedTab, nextUrl)\\n                    }", "loadTab(selectedTab, nextUrl)\\n                    })")
           ])
           patch("ui/screens/PlayerScreen.kt", [
               ("            AnimatedVisibility(\\n                visible = showControls,", "            androidx.compose.animation.AnimatedVisibility(\\n                visible = showControls,")
