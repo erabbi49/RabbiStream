@@ -29,10 +29,34 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Extract uploaded StreamFlix project
+      - name: Extract and repair uploaded StreamFlix project
         run: |
           mkdir -p /tmp/streamflix-source
           unzip -o StreamFlix_FreePornVideos_Android.zip -d /tmp/streamflix-source
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("/tmp/streamflix-source/app/src/main/java/com/streamflix/app")
+          p = root / "data/network/FreePornVideosScraper.kt"
+          s = p.read_text()
+          s = s.replace('extractRegex(html, "license_code\\s*:\\s*[\'"]([^\'"]+)[\'"]")',
+                        'extractRegex(html, """license_code\\s*:\\s*[\'"]([^\'"]+)[\'"]""")')
+          s = s.replace('extractRegex(html, "$key\\s*:\\s*[\'"]([^\'"]+)[\'"]")',
+                        'extractRegex(html, """$key\\s*:\\s*[\'"]([^\'"]+)[\'"]""")')
+          s = s.replace('extractRegex(html, "${key}_text\\s*:\\s*[\'"]([^\'"]+)[\'"]")',
+                        'extractRegex(html, """${key}_text\\s*:\\s*[\'"]([^\'"]+)[\'"]""")')
+          s = s.replace('Regex("/(\\d+)/?$")', 'Regex("""/(\\d+)/?$""")')
+          s = s.replace('Regex("/videos?/(\\d+)")', 'Regex("""/videos?/(\\d+)""")')
+          p.write_text(s)
+          p = root / "ui/screens/ExploreScreen.kt"
+          s = p.read_text().replace(
+              'PaginationBar(pagination = pagination) { nextUrl ->\n                        loadTab(selectedTab, nextUrl)\n                    }',
+              'PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->\n                        loadTab(selectedTab, nextUrl)\n                    })')
+          p.write_text(s)
+          p = root / "ui/screens/SearchScreen.kt"
+          s = p.read_text().replace('text = "Search all videos for "$query"",',
+                                   'text = "Search all videos for \\"$query\"",')
+          p.write_text(s)
+          PY
           cp /tmp/streamflix-source/settings.gradle.kts .
           cp /tmp/streamflix-source/build.gradle.kts .
           cp /tmp/streamflix-source/gradle.properties .
