@@ -4,7 +4,7 @@ on:
   push:
     branches: [streamflix-app]
     paths:
-      - "streamflix-source.zip"
+      - "StreamFlix_FreePornVideos_Android.zip"
       - ".github/workflows/streamflix-build.yml"
   workflow_dispatch:
 
@@ -30,12 +30,12 @@ jobs:
       - name: Extract StreamFlix project
         run: |
           mkdir -p streamflix
-          unzip -q streamflix-source.zip -d streamflix
+          unzip -q StreamFlix_FreePornVideos_Android.zip -d streamflix
       - name: Build StreamFlix debug APK
-        run: gradle --no-daemon -p streamflix assembleDebug
+        run: gradle --no-daemon -p streamflix :app:assembleDebug
       - name: Upload StreamFlix APK
         uses: actions/upload-artifact@v4
         with:
-          name: StreamFlix-debug
-          path: streamflix/app/build/outputs/apk/debug/*.apk
+          name: StreamFlix-Debug-APK
+          path: streamflix/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
