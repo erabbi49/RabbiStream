@@ -46,7 +46,7 @@ jobs:
           lines[i] = lines[i].replace("PaginationBar(pagination = pagination) { nextUrl ->", "PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->")
           j = next((j for j in range(i + 1, min(i + 6, len(lines))) if "loadTab(selectedTab, nextUrl)" in lines[j]), None)
           if j is None or j + 2 >= len(lines): raise SystemExit("Explore pagination lambda end not found")
-          lines[j + 2] = lines[j + 2].replace("}", "})", 1)
+          lines[j + 1] = lines[j + 1].replace("}", "})", 1)
           p.write_text("\n".join(lines) + "\n")
           p = root / "ui/screens/PlayerScreen.kt"
           t = p.read_text()
