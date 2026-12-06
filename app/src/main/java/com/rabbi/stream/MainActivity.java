@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
     TextView forward=action("›",()->{if(web.canGoForward())web.goForward();}); LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-2,dp(34)); fp.leftMargin=dp(6); footer.addView(forward,fp);
     TextView home=action("⌂",()->web.loadUrl(HOME)); LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-2,dp(34)); hp.leftMargin=dp(6); footer.addView(home,hp);
     Space spacer=new Space(this); footer.addView(spacer,new LinearLayout.LayoutParams(0,1,1));
-    muteButton=action("AUTOPLAY: MUTED",()->{mutedAutoplay=!mutedAutoplay;muteButton.setText(mutedAutoplay?"AUTOPLAY: MUTED":"AUTOPLAY: OFF"); injectVideoPolicy();});
+    muteButton=action("MUTE: ON",()->{mutedAutoplay=!mutedAutoplay;muteButton.setText(mutedAutoplay?"MUTE: ON":"MUTE: OFF"); injectVideoPolicy();});
     footer.addView(muteButton);
     TextView block=action("BLOCK: ON",()->{blocking=!blocking;((TextView)findViewById(0x56454c)).setText(blocking?"BLOCK: ON":"BLOCK: OFF");web.reload();});
     block.setId(0x56454c); LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,dp(34)); bp.leftMargin=dp(6); footer.addView(block);
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
 
   private void injectVideoPolicy(){
     if(web==null)return;
-    String js="(function(){try{var muted="+(mutedAutoplay?"true":"false")+";function tune(v){if(!v||v.dataset.veloraTuned)return;v.dataset.veloraTuned='1';v.playsInline=true;if(muted){v.muted=true;v.setAttribute('muted','');}v.autoplay=true;var play=function(){if(!muted||!v.isConnected)return;var r=v.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}};if('IntersectionObserver'in window){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)play();});},{threshold:.35}).observe(v);}else play();}document.querySelectorAll('video').forEach(tune);new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='VIDEO')tune(n);n.querySelectorAll&&n.querySelectorAll('video').forEach(tune);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();";
+    String js="(function(){try{var muted="+(mutedAutoplay?"true":"false")+";function tune(v){if(!v)return;v.playsInline=true;v.muted=muted;if(muted)v.setAttribute('muted','');else v.removeAttribute('muted');if(v.dataset.veloraTuned)return;v.dataset.veloraTuned='1';v.autoplay=true;var play=function(){if(!muted||!v.isConnected)return;var r=v.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}};if('IntersectionObserver'in window){new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)play();});},{threshold:.35}).observe(v);}else play();}document.querySelectorAll('video').forEach(tune);new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='VIDEO')tune(n);n.querySelectorAll&&n.querySelectorAll('video').forEach(tune);}});});}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();";
     web.evaluateJavascript(js,null);
   }
 
