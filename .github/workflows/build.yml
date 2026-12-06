@@ -57,8 +57,8 @@ jobs:
           lines = p.read_text().splitlines()
           for i, line in enumerate(lines):
               if 'text = "Search all videos for ' in line:
-                  lines[i] = '                        text = """Search all videos for "$query"""",'
-          p.write_text("\\n".join(lines) + "\\n")
+                  lines[i] = '                        text = "Search all videos for $query",'
+          p.write_text("\n".join(lines) + "\n")
           PY
           cp /tmp/streamflix-source/settings.gradle.kts .
           cp /tmp/streamflix-source/build.gradle.kts .
