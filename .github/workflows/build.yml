@@ -6,6 +6,7 @@ on:
     paths:
       - "StreamFlix_FreePornVideos_Android.zip"
       - ".github/workflows/build.yml"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
