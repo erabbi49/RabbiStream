@@ -22,32 +22,41 @@ jobs:
           test -f app/build.gradle.kts
           python3 - <<'PY'
           from pathlib import Path
+          import re
           root = Path("app/src/main/java/com/streamflix/app")
-          def patch(path, pairs):
-              p = root / path
-              s = p.read_text()
-              for old, new in pairs:
-                  if old not in s:
-                      raise SystemExit(f"Expected source text not found in {p}: {old!r}")
-                  s = s.replace(old, new)
-              p.write_text(s)
-          patch("data/network/FreePornVideosScraper.kt", [
-              ('"license_code\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"', '"""license_code\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"""'),
-              ('"$key\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"', '"""$key\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"""'),
-              ('"${key}_text\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"', '"""${key}_text\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"""'),
-              ('Regex("/(\\d+)/?$")', 'Regex("""/(\\d+)/?$""")'),
-              ('Regex("/videos?/(\\d+)")', 'Regex("""/videos?/(\\d+)""")'),
-          ])
-          patch("ui/screens/ExploreScreen.kt", [
-              ("PaginationBar(pagination = pagination) { nextUrl ->", "PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->"),
-              ("loadTab(selectedTab, nextUrl)\\n                    }", "loadTab(selectedTab, nextUrl)\\n                    })")
-          ])
-          patch("ui/screens/PlayerScreen.kt", [
-              ("            AnimatedVisibility(\\n                visible = showControls,", "            androidx.compose.animation.AnimatedVisibility(\\n                visible = showControls,")
-          ])
-          patch("ui/screens/SearchScreen.kt", [
-              ('text = "Search all videos for "$query"",', 'text = "Search all videos for \\"$query\\"",')
-          ])
+          p = root / "data/network/FreePornVideosScraper.kt"
+          t = p.read_text()
+          for key in ("license_code", "$key", "${key}_text"):
+              if key == "$key":
+                  old = r'"$key\\s*:\\s*[\'"]([^\'"]+)[\'"]"'
+                  new = r'"""$key\\s*:\\s*[\'"]([^\'"]+)[\'"]"""'
+              elif key == "${key}_text":
+                  old = r'"${key}_text\\s*:\\s*[\'"]([^\'"]+)[\'"]"'
+                  new = r'"""${key}_text\\s*:\\s*[\'"]([^\'"]+)[\'"]"""'
+              else:
+                  old = r'"license_code\\s*:\\s*[\'"]([^\'"]+)[\'"]"'
+                  new = r'"""license_code\\s*:\\s*[\'"]([^\'"]+)[\'"]"""'
+              if old not in t:
+                  raise SystemExit("Missing scraper pattern: " + key)
+              t = t.replace(old, new)
+          t = t.replace('Regex("/(\\\\d+)/?$")', 'Regex("""/(\\\\d+)/?$""")')
+          t = t.replace('Regex("/videos?/(\\\\d+)")', 'Regex("""/videos?/(\\\\d+)""")')
+          p.write_text(t)
+          p = root / "ui/screens/ExploreScreen.kt"
+          t = p.read_text()
+          t, n = re.subn(r'PaginationBar\\(pagination = pagination\\) \\{ nextUrl ->(.*?)\\n                    \\}', r'PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->\\1\\n                    })', t, count=1, flags=re.S)
+          if n != 1: raise SystemExit("Could not patch ExploreScreen pagination")
+          p.write_text(t)
+          p = root / "ui/screens/PlayerScreen.kt"
+          t = p.read_text()
+          if "            AnimatedVisibility(\\n                visible = showControls," not in t: raise SystemExit("Could not patch PlayerScreen")
+          p.write_text(t.replace("            AnimatedVisibility(\\n                visible = showControls,", "            androidx.compose.animation.AnimatedVisibility(\\n                visible = showControls,", 1))
+          p = root / "ui/screens/SearchScreen.kt"
+          t = p.read_text()
+          old = 'text = "Search all videos for "$query"",'
+          new = 'text = "Search all videos for \\"$query\\"",'
+          if old not in t: raise SystemExit("Could not patch SearchScreen")
+          p.write_text(t.replace(old, new, 1))
           PY
 
       - name: Set up JDK 17
