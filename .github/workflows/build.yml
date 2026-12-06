@@ -1,8 +1,11 @@
-name: Android build
+name: StreamFlix Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["streamflix-app"]
+    paths:
+      - "StreamFlix_FreePornVideos_Android.zip"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
@@ -26,11 +29,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
+      - name: Extract uploaded StreamFlix project
+        run: |
+          mkdir -p /tmp/streamflix-source
+          unzip -o StreamFlix_FreePornVideos_Android.zip -d /tmp/streamflix-source
+          cp /tmp/streamflix-source/settings.gradle.kts .
+          cp /tmp/streamflix-source/build.gradle.kts .
+          cp /tmp/streamflix-source/gradle.properties .
+          rm -rf app
+          cp -R /tmp/streamflix-source/app ./app
+      - name: Build StreamFlix debug APK
         run: gradle --no-daemon :app:assembleDebug
-      - name: Upload debug APK artifact
+      - name: Upload StreamFlix APK
         uses: actions/upload-artifact@v4
         with:
-          name: Velora-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: StreamFlix-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
