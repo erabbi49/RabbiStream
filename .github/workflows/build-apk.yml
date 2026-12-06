@@ -20,6 +20,35 @@ jobs:
           unzip -o "StreamFlix_FreePornVideos_Android (1).zip" -d .
           test -f settings.gradle.kts
           test -f app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("app/src/main/java/com/streamflix/app")
+          def patch(path, pairs):
+              p = root / path
+              s = p.read_text()
+              for old, new in pairs:
+                  if old not in s:
+                      raise SystemExit(f"Expected source text not found in {p}: {old!r}")
+                  s = s.replace(old, new)
+              p.write_text(s)
+          patch("data/network/FreePornVideosScraper.kt", [
+              ('"license_code\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"', '"""license_code\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"""'),
+              ('"$key\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"', '"""$key\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"""'),
+              ('"${key}_text\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"', '"""${key}_text\\s*:\\s*[\\'"]([^\\'"]+)[\\'"]"""'),
+              ('Regex("/(\\d+)/?$")', 'Regex("""/(\\d+)/?$""")'),
+              ('Regex("/videos?/(\\d+)")', 'Regex("""/videos?/(\\d+)""")'),
+          ])
+          patch("ui/screens/ExploreScreen.kt", [
+              ("PaginationBar(pagination = pagination) { nextUrl ->\\n                        loadTab(selectedTab, nextUrl)\\n                    }",
+               "PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->\\n                        loadTab(selectedTab, nextUrl)\\n                    })")
+          ])
+          patch("ui/screens/PlayerScreen.kt", [
+              ("            AnimatedVisibility(\\n                visible = showControls,", "            androidx.compose.animation.AnimatedVisibility(\\n                visible = showControls,")
+          ])
+          patch("ui/screens/SearchScreen.kt", [
+              ('text = "Search all videos for "$query"",', 'text = "Search all videos for \\"$query\\"",')
+          ])
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
