@@ -22,40 +22,42 @@ jobs:
           test -f app/build.gradle.kts
           python3 - <<'PY'
           from pathlib import Path
-          import re
           root = Path("app/src/main/java/com/streamflix/app")
           p = root / "data/network/FreePornVideosScraper.kt"
           t = p.read_text()
-          for key in ("license_code", "$key", "${key}_text"):
-              if key == "$key":
-                  old = r'"$key\\s*:\\s*[\'"]([^\'"]+)[\'"]"'
-                  new = r'"""$key\\s*:\\s*[\'"]([^\'"]+)[\'"]"""'
-              elif key == "${key}_text":
-                  old = r'"${key}_text\\s*:\\s*[\'"]([^\'"]+)[\'"]"'
-                  new = r'"""${key}_text\\s*:\\s*[\'"]([^\'"]+)[\'"]"""'
-              else:
-                  old = r'"license_code\\s*:\\s*[\'"]([^\'"]+)[\'"]"'
-                  new = r'"""license_code\\s*:\\s*[\'"]([^\'"]+)[\'"]"""'
-              if old not in t:
-                  raise SystemExit("Missing scraper pattern: " + key)
-              t = t.replace(old, new)
-          t = t.replace('Regex("/(\\\\d+)/?$")', 'Regex("""/(\\\\d+)/?$""")')
-          t = t.replace('Regex("/videos?/(\\\\d+)")', 'Regex("""/videos?/(\\\\d+)""")')
+          replacements = [
+              ('''val licenseCode = extractRegex(html, "license_code\s*:\s*['"]([^'"]+)['"]")''',
+               '''val licenseCode = extractRegex(html, """license_code\s*:\s*['"]([^'"]+)['"]""")'''),
+              ('''val raw = extractRegex(html, "$key\s*:\s*['"]([^'"]+)['"]")''',
+               '''val raw = extractRegex(html, """$key\s*:\s*['"]([^'"]+)['"]""")'''),
+              ('''val labelRaw = extractRegex(html, "\${key}_text\s*:\s*['"]([^'"]+)['"]")''',
+               '''val labelRaw = extractRegex(html, """\${key}_text\s*:\s*['"]([^'"]+)['"]""")'''),
+              ('''Regex("/(\d+)/?$")''', '''Regex("""/(\d+)/?$""")'''),
+              ('''Regex("/videos?/(\d+)")''', '''Regex("""/videos?/(\d+)""")''')
+          ]
+          for old, new in replacements:
+              if old not in t: raise SystemExit("Scraper source pattern missing: " + old)
+              t = t.replace(old, new, 1)
           p.write_text(t)
           p = root / "ui/screens/ExploreScreen.kt"
-          t = p.read_text()
-          t, n = re.subn(r'PaginationBar\\(pagination = pagination\\) \\{ nextUrl ->(.*?)\\n                    \\}', r'PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->\\1\\n                    })', t, count=1, flags=re.S)
-          if n != 1: raise SystemExit("Could not patch ExploreScreen pagination")
-          p.write_text(t)
+          lines = p.read_text().splitlines()
+          i = next((i for i, line in enumerate(lines) if "PaginationBar(pagination = pagination)" in line), None)
+          if i is None: raise SystemExit("Explore pagination call not found")
+          lines[i] = lines[i].replace("PaginationBar(pagination = pagination) { nextUrl ->", "PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->")
+          j = next((j for j in range(i + 1, min(i + 6, len(lines))) if "loadTab(selectedTab, nextUrl)" in lines[j]), None)
+          if j is None or j + 2 >= len(lines): raise SystemExit("Explore pagination lambda end not found")
+          lines[j + 2] = lines[j + 2].replace("}", "})", 1)
+          p.write_text("\n".join(lines) + "\n")
           p = root / "ui/screens/PlayerScreen.kt"
           t = p.read_text()
-          if "            AnimatedVisibility(\\n                visible = showControls," not in t: raise SystemExit("Could not patch PlayerScreen")
-          p.write_text(t.replace("            AnimatedVisibility(\\n                visible = showControls,", "            androidx.compose.animation.AnimatedVisibility(\\n                visible = showControls,", 1))
+          old = "            AnimatedVisibility(\n                visible = showControls,"
+          if old not in t: raise SystemExit("PlayerScreen overlay not found")
+          p.write_text(t.replace(old, "            androidx.compose.animation.AnimatedVisibility(\n                visible = showControls,", 1))
           p = root / "ui/screens/SearchScreen.kt"
           t = p.read_text()
           old = 'text = "Search all videos for "$query"",'
           new = 'text = "Search all videos for \\"$query\\"",'
-          if old not in t: raise SystemExit("Could not patch SearchScreen")
+          if old not in t: raise SystemExit("SearchScreen text not found")
           p.write_text(t.replace(old, new, 1))
           PY
 
