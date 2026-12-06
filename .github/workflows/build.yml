@@ -54,9 +54,11 @@ jobs:
               'PaginationBar(pagination = pagination, onPageSelected = { nextUrl ->\n                        loadTab(selectedTab, nextUrl)\n                    })')
           p.write_text(s)
           p = root / "ui/screens/SearchScreen.kt"
-          s = p.read_text().replace('text = "Search all videos for "$query"",',
-                                   'text = "Search all videos for \\"$query\"",')
-          p.write_text(s)
+          lines = p.read_text().splitlines()
+          for i, line in enumerate(lines):
+              if 'text = "Search all videos for ' in line:
+                  lines[i] = '                        text = """Search all videos for "$query"""",'
+          p.write_text("\\n".join(lines) + "\\n")
           PY
           cp /tmp/streamflix-source/settings.gradle.kts .
           cp /tmp/streamflix-source/build.gradle.kts .
