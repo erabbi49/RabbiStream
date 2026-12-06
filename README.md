@@ -30,3 +30,8 @@ Velora is a modern dark Android WebView shell for browsing the public pages of *
 ## Privacy and safety
 
 The app loads the original site and its third-party embeds. Their cookies, network requests and privacy practices remain applicable. Use only if you are legally an adult in your jurisdiction.
+
+
+## StreamFlix CI
+
+This branch also builds the uploaded StreamFlix Kotlin project from `StreamFlix_FreePornVideos_Android.zip` using GitHub Actions.
