@@ -30,8 +30,8 @@ jobs:
                '''val licenseCode = extractRegex(html, """license_code\s*:\s*['"]([^'"]+)['"]""")'''),
               ('''val raw = extractRegex(html, "$key\s*:\s*['"]([^'"]+)['"]")''',
                '''val raw = extractRegex(html, """$key\s*:\s*['"]([^'"]+)['"]""")'''),
-              ('''val labelRaw = extractRegex(html, "\${key}_text\s*:\s*['"]([^'"]+)['"]")''',
-               '''val labelRaw = extractRegex(html, """\${key}_text\s*:\s*['"]([^'"]+)['"]""")'''),
+              ('''val labelRaw = extractRegex(html, "${key}_text\s*:\s*['"]([^'"]+)['"]")''',
+               '''val labelRaw = extractRegex(html, """${key}_text\s*:\s*['"]([^'"]+)['"]""")'''),
               ('''Regex("/(\d+)/?$")''', '''Regex("""/(\d+)/?$""")'''),
               ('''Regex("/videos?/(\d+)")''', '''Regex("""/videos?/(\d+)""")''')
           ]
